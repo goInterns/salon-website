@@ -1,0 +1,9 @@
+node_modules
+.next
+.vercel
+env
+dist
+build
+.vercel_build_output
+.env.local
+*.log
