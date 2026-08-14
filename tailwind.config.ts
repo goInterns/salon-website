@@ -9,17 +9,28 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        warmCharcoal: '#2F2C25',
-        cream: '#F8F4EE',
-        parchment: '#EFE9E1',
-        terracotta: '#CC7357',
-        sage: '#9CA986',
-        gold: '#D4B483',
-        darkGold: '#B89B5A',
+        // Warm Editorial Design System
+        background: '#FAF7F2',
+        foreground: '#1C1A17',
+        accent: '#C0512F', // terracotta
+        forest: '#2F5B4F', // secondary accent
+        muted: '#8A817A',
+        surface: '#FFFFFF',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        playfair: ['Playfair Display', 'Georgia', 'serif'],
+        body: ['-apple-system', 'system-ui', 'sans-serif'],
+        display: ['Georgia', 'Times New Roman', 'serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+      },
+      borderRadius: {
+        lg: '16px',
+        md: '12px',
+        sm: '8px',
+      },
+      spacing: {
+        section_desktop: '80px',
+        section_tablet: '48px',
+        section_phone: '32px',
       },
     },
   },

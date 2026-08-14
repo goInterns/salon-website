@@ -15,22 +15,107 @@ html {
 }
 
 body {
-  color: #2F2C25;
-  background: #F8F4EE;
-  font-family: 'Inter', system-ui, sans-serif;
+  color: #1C1A17;
+  background: #FAF7F2;
+  font-family: -apple-system, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Warm Editorial typography: serif for headings, sans for body */
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: Georgia, 'Times New Roman', serif;
   font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+h1 { font-size: 80px; line-height: 1.1; }
+h2 { font-size: 56px; line-height: 1.2; }
+h3 { font-size: 40px; line-height: 1.2; }
+h4 { font-size: 28px; line-height: 1.3; }
+h5 { font-size: 20px; line-height: 1.4; font-weight: 500; }
+h6 { font-size: 16px; line-height: 1.4; font-weight: 500; }
+
+p {
+  line-height: 1.6;
+  font-size: 16px;
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
   }
+  .font-display {
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .font-body {
+    font-family: -apple-system, system-ui, sans-serif;
+  }
+  .text-accent {
+    color: #C0512F;
+  }
+  .bg-accent {
+    background-color: #C0512F;
+  }
+  .border-accent {
+    border-color: #C0512F;
+  }
+  .text-forest {
+    color: #2F5B4F;
+  }
+  .border-forest\/8 {
+    border-color: #2F5B4F80;
+  }
+}
+
+/* Button styles - flat fill, 12px radius */
+.btn-primary {
+  @apply bg-accent text-background px-[20px] py-[14px] text-[14px] tracking-widest uppercase border-none cursor-pointer transition-transform duration-200;
+  border-radius: 12px;
+  &:hover {
+    transform: translateY(-2px);
+  }
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.btn-secondary {
+  @apply bg-transparent text-foreground px-[20px] py-[14px] text-[14px] tracking-widest border border-foreground cursor-pointer transition-all duration-200;
+  border-radius: 12px;
+}
+
+/* Card styles - no shadow, only hover lift */
+.card {
+  @apply bg-surface p-[32px] border;
+  border-color: #2F5B4F80;
+  border-radius: 16px;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 16px rgba(28, 26, 23, 0.06);
+}
+
+/* Link styles - terracotta underline, no underline on hover */
+.link {
+  color: #C0512F;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #C0512F40;
+  transition: all 0.2s ease;
+}
+
+.link:hover {
+  text-decoration: none;
+  background-color: #C0512F0D;
+}
+
+/* Input styles - underline only */
+.input-underline {
+  @apply w-full bg-transparent border-none border-b px-0 py-4 text-[16px] text-foreground focus:outline-none focus:border-accent focus:border-b-2;
+  border-bottom-color: #8A817A;
+  border-bottom-width: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -45,21 +130,11 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 ::selection {
-  background-color: #CC7357;
-  color: #F8F4EE;
+  background-color: #C0512F;
+  color: #FAF7F2;
 }
 
 :focus-visible {
-  outline: 2px solid #CC7357;
+  outline: 2px solid #C0512F;
   outline-offset: 2px;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
 }
