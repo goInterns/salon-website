@@ -1,11 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
 import {
   Scissors,
-  Sparkles,
   Droplets,
   Crown,
   Star,
@@ -16,841 +15,753 @@ import {
   Clock,
   Instagram,
   Facebook,
-  Twitter,
   ChevronDown,
   Menu,
   X,
+  Award,
   CheckCircle,
-  Award
 } from 'lucide-react'
 
+// === Design Tokens (Warm Editorial) ===
+const colors = {
+  warmCharcoal: '#2F2C25',
+  cream: '#F8F4EE',
+  parchment: '#EFE9E1',
+  terracotta: '#CC7357',
+  sage: '#9CA986',
+  gold: '#D4B483',
+  darkGold: '#B89B5A',
+} as const
+
+// === Services Data ===
 const services = [
-  { id: 'cutting', name: 'Hair Cutting', price: '₹100', icon: Scissors, description: 'Precision haircut tailored to your face shape and style preference', popular: true },
-  { id: 'beard', name: 'Beard Trim', price: '₹70', icon: Crown, description: 'Expert beard shaping and styling with premium products', popular: false },
-  { id: 'combo', name: 'Cut + Beard Combo', price: '₹150', icon: Sparkles, description: 'Complete grooming package - haircut and beard trim together', popular: true },
-  { id: 'wash', name: 'Hair Wash & Style', price: '₹200', icon: Droplets, description: 'Deep cleanse with premium shampoo, conditioner & styling', popular: false },
-  { id: 'blowdry', name: 'Blow Dry', price: '₹150', icon: Sparkles, description: 'Professional blowout for volume, shine, and long-lasting style', popular: false },
-  { id: 'color', name: 'Hair Color', price: '₹500', icon: Star, description: 'Full hair coloring with ammonia-free, long-lasting dyes', popular: false },
-  { id: 'highlights', name: 'Highlights', price: '₹800', icon: Crown, description: 'Partial or full highlights for dimension and depth', popular: false },
-  { id: 'facial', name: 'Facial & Cleanup', price: '₹600', icon: Sparkles, description: 'Deep cleansing facial with steam, extraction & mask', popular: false },
-  { id: 'manicure', name: 'Manicure', price: '₹400', icon: Star, description: 'Complete hand care - cuticle work, shaping & polish', popular: false },
-  { id: 'pedicure', name: 'Pedicure', price: '₹450', icon: Shield, description: 'Relaxing foot soak, exfoliation & nail care', popular: false },
-  { id: 'spa', name: 'Hair Spa', price: '₹700', icon: Droplets, description: 'Intensive hair treatment for repair, shine & scalp health', popular: false },
-  { id: 'kids', name: 'Kids Cut (Under 12)', price: '₹60', icon: Crown, description: 'Gentle haircut for children with fun, safe environment', popular: false },
-  { id: 'shave', name: 'Hot Towel Shave', price: '₹250', icon: Sparkles, description: 'Traditional hot towel straight-razor shave with luxury products', popular: false },
-  { id: 'massage', name: 'Scalp Massage', price: '₹300', icon: Droplets, description: 'Rejuvenating scalp massage with essential oils', popular: false },
-  { id: 'styling', name: 'Event Styling', price: '₹600', icon: Crown, description: 'Professional styling for weddings, interviews & special events', popular: false },
+  {
+    id: 'cutting',
+    name: 'Hair Cutting',
+    price: '₹100',
+    description: 'Precision cut tailored to your face shape and hair type',
+    icon: Scissors,
+    popular: true,
+    duration: '30-45 min',
+  },
+  {
+    id: 'beard',
+    name: 'Beard Trim',
+    price: '₹70',
+    description: 'Expert beard shaping and styling with hot towel',
+    icon: Crown,
+    popular: false,
+    duration: '15-20 min',
+  },
+  {
+    id: 'combo',
+    name: 'Cut + Beard Combo',
+    price: '₹150',
+    description: 'Complete grooming package — haircut and beard trim together',
+    icon: Scissors,
+    popular: true,
+    duration: '45-60 min',
+  },
+  {
+    id: 'wash',
+    name: 'Hair Wash & Style',
+    price: '₹200',
+    description: 'Deep cleanse with premium products and professional blow-dry',
+    icon: Droplets,
+    popular: false,
+    duration: '45 min',
+  },
+  {
+    id: 'blowdry',
+    name: 'Blow Dry',
+    price: '₹150',
+    description: 'Professional blowout for volume, shine, and long-lasting style',
+    icon: Star,
+    popular: false,
+    duration: '30 min',
+  },
+  {
+    id: 'color',
+    name: 'Hair Color',
+    price: '₹500',
+    description: 'Full hair coloring with ammonia-free, long-lasting dyes',
+    icon: Crown,
+    popular: false,
+    duration: '90 min',
+  },
+  {
+    id: 'facial',
+    name: 'Facial & Cleanup',
+    price: '₹600',
+    description: 'Deep cleansing facial with steam, extraction & mask',
+    icon: Droplets,
+    popular: false,
+    duration: '60 min',
+  },
+  {
+    id: 'manicure',
+    name: 'Manicure',
+    price: '₹400',
+    description: 'Complete hand care — cuticle work, shaping & polish',
+    icon: Star,
+    popular: false,
+    duration: '45 min',
+  },
 ]
 
+// === Features ===
 const features = [
-  { icon: CheckCircle, title: 'Expert Stylists', desc: '10+ years experience with latest trends' },
-  { icon: Shield, title: 'Premium Products', desc: 'Only professional-grade, skin-safe products' },
-  { icon: Award, title: 'Hygiene First', desc: 'Sterilized tools & sanitized stations' },
-  { icon: Clock, title: 'On-Time Service', desc: 'Respect your time, no long waits' },
+  { icon: Award, title: 'Master Stylists', desc: '10+ years experience, trained in latest techniques' },
+  { icon: Shield, title: 'Premium Products', desc: 'Professional-grade, skin-safe products from Kérastase, Moroccanoil' },
+  { icon: CheckCircle, title: 'Hygiene First', desc: 'Sterilized tools, sanitized stations, single-use capes' },
+  { icon: Clock, title: 'On-Time Service', desc: 'Respect your time — no long waits, bookings honored to the minute' },
 ]
 
-const navLinks = ['Home', 'Services', 'About', 'Gallery', 'Contact']
+// === Testimonials ===
+const testimonials = [
+  {
+    name: 'Arjun Sharma',
+    role: 'Regular',
+    quote: 'Best haircut I’ve had in Delhi. The attention to detail is unmatched. Will never go anywhere else.',
+    rating: 5,
+  },
+  {
+    name: 'Priya Verma',
+    role: 'Wedding Client',
+    quote: 'My bridal up-do held perfectly through the entire reception. The team is truly artists.',
+    rating: 5,
+  },
+  {
+    name: 'Rohan Mehta',
+    role: 'Monthly Visit',
+    quote: 'Finally found a place that gets my beard right. The hot towel shave is pure luxury.',
+    rating: 5,
+  },
+]
 
+// === Gallery Images ===
+const galleryImages = [
+  { id: 1, alt: 'Stylist cutting hair', category: 'cut' },
+  { id: 2, alt: 'Beard grooming', category: 'beard' },
+  { id: 3, alt: 'Styling finished look', category: 'style' },
+  { id: 4, alt: 'Salon interior', category: 'interior' },
+  { id: 5, alt: 'Luxury shampoo treatment', category: 'treatment' },
+  { id: 6, alt: 'Coloring service', category: 'color' },
+]
+
+// === Animation Variants ===
+const fadeInUp = {
+  initial: { opacity: 0, y: 30 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.7, ease: [0.23, 1, 0.31, 1] },
+}
+
+const staggerContainer = {
+  animate: {
+    transition: {
+      staggerChildren: 0.12,
+    },
+  },
+}
+
+// === Main Component ===
 export default function SalonWebsite() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
-  const [activeSection, setActiveSection] = useState('home')
+  const [selectedCategory, setSelectedCategory] = useState<'all' | 'cut' | 'beard' | 'style' | 'color' | 'treatment' | 'interior'>('all')
+  const [bookingDate, setBookingDate] = useState('')
+  const [bookingTime, setBookingTime] = useState('')
+  const [bookingName, setBookingName] = useState('')
+  const [bookingPhone, setBookingPhone] = useState('')
+  const [bookingService, setBookingService] = useState(services[0].id)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20)
-      const sections = ['home', 'services', 'about', 'gallery', 'contact']
-      for (const section of sections) {
-        const element = document.getElementById(section)
-        if (element) {
-          const rect = element.getBoundingClientRect()
-          if (rect.top <= 100 && rect.bottom >= 100) {
-            setActiveSection(section)
-            break
-          }
-        }
-      }
-    }
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+  const heroRef = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'start start'],
+  })
+  const heroScale = useTransform(scrollYProgress, [0, 0.5], [1, 1.05])
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0])
 
-  const scrollTo = (id: string) => {
-    const element = document.getElementById(id)
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' })
-      setIsMenuOpen(false)
-    }
+  const filteredGallery =
+    selectedCategory === 'all'
+      ? galleryImages
+      : galleryImages.filter((img) => img.category === selectedCategory)
+
+  const handleBookingSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+    setTimeout(() => {
+      setIsSubmitting(false)
+      setBookingDate('')
+      setBookingTime('')
+      setBookingName('')
+      setBookingPhone('')
+      setBookingService(services[0].id)
+      alert('Booking received! We will confirm via WhatsApp shortly.')
+    }, 1200)
   }
 
   return (
-    <>
-      <motion.header
-        initial={{ y: -100, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: 'easeOut' }}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          scrolled ? 'bg-cream-50/95 backdrop-blur-md shadow-md border-b border-warm-200' : 'bg-transparent'
-        }`}
-      >
-        <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
-          <div className="flex items-center justify-between h-16 lg:h-20">
-            <Link href="#home" className="flex items-center gap-2" aria-label="StyleCut Salon Home">
-              <motion.div
-                whileHover={{ scale: 1.1, rotate: 5 }}
-                whileTap={{ scale: 0.95 }}
-                className="p-2 bg-gradient-to-br from-primary-500 to-primary-600 rounded-lg"
-              >
-                <Scissors className="w-6 h-6 text-white" aria-hidden="true" />
-              </motion.div>
-              <span className="font-display text-xl lg:text-2xl font-semibold text-warm-900">
-                StyleCut
-              </span>
-            </Link>
+    <div className="font-sans text-warmCharcoal bg-cream">
+      {/* === Progress Bar === */}
+      <div className="fixed top-0 left-0 right-0 h-0.5 bg-cream/30 z-50">
+        <div
+          className="h-full bg-terracotta transition-all duration-300"
+          style={{ width: '0%' }}
+        />
+      </div>
 
-            <div className="hidden lg:flex items-center gap-8">
-              {navLinks.map((link) => (
-                <motion.button
-                  key={link}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => scrollTo(link.toLowerCase())}
-                  className={`relative px-3 py-2 text-sm font-medium transition-colors ${
-                    activeSection === link.toLowerCase()
-                      ? 'text-primary-600'
-                      : 'text-warm-600 hover:text-primary-600'
-                  }`}
-                >
-                  {link}
-                  <AnimatePresence>
-                    {activeSection === link.toLowerCase() && (
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: '100%' }}
-                        exit={{ width: 0 }}
-                        className="absolute bottom-0 left-0 h-0.5 bg-primary-500 rounded-full"
-                      />
-                    )}
-                  </AnimatePresence>
-                </motion.button>
-              ))}
-              <motion.a
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                href="#contact"
-                className="px-6 py-2.5 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-medium rounded-full shadow-lg hover:shadow-xl transition-all"
-              >
-                Book Now
-              </motion.a>
-            </div>
-
-            <div className="lg:hidden flex items-center gap-4">
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="p-2 text-warm-600 hover:text-primary-600"
-                aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
-                aria-expanded={isMenuOpen}
-              >
-                {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-              </motion.button>
-            </div>
-          </div>
-
-          <AnimatePresence>
-            {isMenuOpen && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="lg:hidden py-4 border-t border-warm-200 bg-cream-50"
-              >
-                <div className="flex flex-col gap-4">
-                  {navLinks.map((link) => (
-                    <motion.button
-                      key={link}
-                      whileHover={{ x: 8 }}
-                      onClick={() => scrollTo(link.toLowerCase())}
-                      className="text-left px-4 py-3 text-warm-600 hover:text-primary-600 font-medium"
-                    >
-                      {link}
-                    </motion.button>
-                  ))}
-                  <motion.a
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    href="#contact"
-                    className="mt-2 px-6 py-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-medium rounded-full text-center shadow-lg"
-                  >
-                    Book Now
-                  </motion.a>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </nav>
-      </motion.header>
-
-      <main>
-        {/* Hero Section */}
-        <section id="home" className="relative min-h-screen flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-cream-50 via-warm-50 to-cream-50" />
-          <div className="absolute inset-0 overflow-hidden">
-            <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary-200/30 rounded-full blur-3xl animate-float" />
-            <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-warm-200/30 rounded-full blur-3xl animate-float" style={{ animationDelay: '1.5s' }} />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-cream-200/50 rounded-full blur-3xl animate-pulse-soft" />
-          </div>
-
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 lg:pt-0">
-            <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, ease: 'easeOut' }}
-              >
-                <motion.span
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.2, duration: 0.5 }}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-primary-100 text-primary-700 rounded-full text-sm font-medium mb-6"
-                >
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary-500" />
-                  </span>
-                  Now Open in Your Neighborhood
-                </motion.span>
-
-                <h1 className="font-display text-5xl lg:text-7xl font-semibold text-warm-900 leading-tight mb-6 text-balance">
-                  Premium Grooming
-                  <br />
-                  <span className="bg-gradient-to-r from-primary-500 to-primary-600 bg-clip-text text-transparent">
-                    for the Modern Gentleman
-                  </span>
-                </h1>
-
-                <p className="text-lg lg:text-xl text-warm-600 mb-8 max-w-xl leading-relaxed">
-                  Experience precision cuts, expert beard trims, and luxury grooming services
-                  in a refined atmosphere. Where style meets craftsmanship.
-                </p>
-
-                <div className="flex flex-col sm:flex-row gap-4 mb-12">
-                  <motion.a
-                    whileHover={{ scale: 1.02, y: -2 }}
-                    whileTap={{ scale: 0.98 }}
-                    href="#contact"
-                    className="group px-8 py-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold rounded-full shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2"
-                  >
-                    Book Your Appointment
-                    <motion.span
-                      animate={{ x: [0, 4, 0] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                    >
-                      →
-                    </motion.span>
-                  </motion.a>
-                  <motion.a
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    href="#services"
-                    className="px-8 py-4 border-2 border-warm-300 text-warm-700 font-semibold rounded-full hover:border-primary-500 hover:text-primary-600 hover:bg-primary-50 transition-all flex items-center justify-center"
-                  >
-                    View Services
-                  </motion.a>
-                </div>
-
-                <div className="flex flex-wrap gap-8 text-warm-600">
-                  {features.map((feature, i) => (
-                    <motion.div
-                      key={feature.title}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.4 + i * 0.1, duration: 0.5 }}
-                      className="flex items-center gap-3"
-                    >
-                      <div className="p-2 bg-primary-100 rounded-lg text-primary-600">
-                        <feature.icon className="w-5 h-5" aria-hidden="true" />
-                      </div>
-                      <div>
-                        <p className="font-medium text-warm-900">{feature.title}</p>
-                        <p className="text-sm text-warm-500">{feature.desc}</p>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.8, ease: 'easeOut', delay: 0.3 }}
-                className="relative"
-              >
-                <div className="relative aspect-square max-w-md mx-auto">
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary-300 to-primary-500 rounded-3xl blur-2xl opacity-30 animate-pulse-soft" />
-                  <div className="relative bg-cream-100 rounded-3xl p-1 shadow-2xl">
-                    <div className="bg-white rounded-2xl overflow-hidden shadow-lg">
-                      <div className="aspect-square bg-gradient-to-br from-warm-100 to-warm-200 flex items-center justify-center">
-                        <div className="text-center p-8">
-                          <Scissors className="w-24 h-24 text-primary-300 mx-auto mb-4 opacity-50" />
-                          <p className="text-warm-500 font-medium">Salon Interior Preview</p>
-                          <p className="text-warm-400 text-sm mt-1">Professional • Clean • Modern</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="absolute -bottom-6 -left-6 lg:-left-12 bg-white rounded-2xl p-6 shadow-xl border border-warm-100 animate-float">
-                  <div className="flex items-center gap-4">
-                    <div className="p-3 bg-primary-100 rounded-xl">
-                      <Star className="w-6 h-6 text-primary-600" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-warm-900">4.9</p>
-                      <p className="text-sm text-warm-500">Google Rating (200+ reviews)</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="absolute -top-4 -right-4 lg:-right-12 bg-white rounded-2xl p-5 shadow-xl border border-warm-100 animate-float" style={{ animationDelay: '1s' }}>
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-warm-100 rounded-lg">
-                      <Clock className="w-5 h-5 text-warm-600" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-warm-900">Mon-Sat: 9AM - 8PM</p>
-                      <p className="text-sm text-warm-500">Sunday: 10AM - 6PM</p>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          </div>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.5, duration: 1 }}
-            className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce"
-          >
+      {/* === Header === */}
+      <header className="fixed top-0 left-0 right-0 z-40 bg-cream/80 backdrop-blur-md border-b border-parchment/40">
+        <div className="max-w-6xl mx-auto px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4">
             <motion.div
-              animate={{ y: [0, 10, 0] }}
-              transition={{ duration: 2, repeat: Infinity }}
-              className="p-3 bg-white/80 backdrop-blur-sm rounded-full shadow-lg hover:scale-105 transition-transform"
+              initial={{ opacity: 0, x: -30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1] }}
             >
-              <ChevronDown className="w-6 h-6 text-warm-500" />
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* Services Section */}
-        <section id="services" className="py-20 lg:py-32 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="text-center mb-16"
-            >
-              <span className="inline-block px-4 py-1.5 bg-primary-100 text-primary-700 rounded-full text-sm font-medium mb-4">
-                Our Services
-              </span>
-              <h2 className="font-display text-4xl lg:text-5xl font-semibold text-warm-900 mb-4">
-                Services Tailored
-                <br />
-                <span className="bg-gradient-to-r from-primary-500 to-primary-600 bg-clip-text text-transparent">
-                  for You
-                </span>
-              </h2>
-              <p className="text-lg text-warm-600 max-w-2xl mx-auto">
-                From classic cuts to modern styles, our expert stylists deliver precision
-                and quality in every service.
+              <Link href="/" className="text-2xl font-playfair text-warmCharcoal">
+                The Gentlemen's Co.
+              </Link>
+              <p className="text-xs text-sage uppercase tracking-widest mt-0.5">
+                Barbershop & Grooming Studio
               </p>
             </motion.div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {services.map((service, index) => (
-                <motion.article
-                  key={service.id}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-50px' }}
-                  transition={{ duration: 0.5, delay: index * 0.08 }}
-                  className="group relative bg-cream-50 rounded-2xl p-6 border border-warm-100 hover:border-primary-200 hover:shadow-xl transition-all duration-500"
+            <nav className="hidden md:flex space-x-8">
+              {['Services', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
+                <Link
+                  key={item}
+                  href={`#${item.toLowerCase()}`}
+                  className="text-sm text-warmCharcoal/70 hover:text-terracotta transition-colors duration-300 uppercase tracking-widest"
                 >
-                  <div className="flex items-start gap-4 mb-4">
-                    <motion.div
-                      whileHover={{ scale: 1.1, rotate: 5 }}
-                      className="flex-shrink-0 p-3 bg-primary-100 rounded-xl text-primary-600"
-                    >
-                      <service.icon className="w-6 h-6" aria-hidden="true" />
-                    </motion.div>
-                    <div className="flex-1">
-                      <div className="flex items-baseline justify-between gap-2 mb-1">
-                        <h3 className="font-display text-lg font-semibold text-warm-900">
-                          {service.name}
-                        </h3>
-                        <span className="font-display text-xl font-bold text-primary-600">
-                          {service.price}
-                        </span>
-                      </div>
-                      {service.popular && (
-                        <motion.span
-                          initial={{ scale: 0 }}
-                          animate={{ scale: 1 }}
-                          transition={{ delay: 0.3, type: 'spring', stiffness: 300 }}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary-500 text-white text-xs font-medium rounded-full"
-                        >
-                          <Star className="w-3 h-3" aria-hidden="true" />
-                          Popular
-                        </motion.span>
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-warm-600 text-sm leading-relaxed mb-6">{service.description}</p>
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="w-full px-4 py-3 bg-white border-2 border-warm-200 text-warm-700 font-medium rounded-xl hover:border-primary-500 hover:text-primary-600 hover:bg-primary-50 transition-all group-focus:ring-2 group-focus:ring-primary-500"
-                  >
-                    Book This Service
-                  </motion.button>
-                </motion.article>
+                  {item}
+                </Link>
+              ))}
+            </nav>
+
+            <button
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="md:hidden p-2 text-warmCharcoal hover:text-terracotta transition-colors"
+            >
+              {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Menu */}
+      <AnimatePresence>
+        {isMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="fixed top-16 left-0 right-0 bg-cream border-b border-parchment/40 z-30 md:hidden"
+          >
+            <div className="max-w-6xl mx-auto px-6 py-4 flex flex-col space-y-3">
+              {['Services', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
+                <Link
+                  key={item}
+                  href={`#${item.toLowerCase()}`}
+                  onClick={() => setIsMenuOpen(false)}
+                  className="py-2 text-sm text-warmCharcoal/80 hover:text-terracotta transition-colors uppercase tracking-widest"
+                >
+                  {item}
+                </Link>
               ))}
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
+      {/* === Hero === */}
+      <section
+        ref={heroRef}
+        className="relative h-screen flex items-center justify-center overflow-hidden pt-16"
+      >
+        {/* Hero Background */}
+        <motion.div
+          className="absolute inset-0 bg-gradient-to-b from-warmCharcoal via-warmCharcoal/95 to-warmCharcoal/80"
+          style={{ scale: heroScale }}
+        />
+
+        {/* Subtle texture overlay */}
+        <div
+          className="absolute inset-0 opacity-5"
+          style={{
+            backgroundImage: `radial-gradient(circle at 20% 50%, rgba(212,180,131,0.3) 0%, transparent 50%)`,
+          }}
+        />
+
+        {/* Hero Content */}
+        <div className="relative z-10 text-center max-w-4xl mx-auto px-6">
+          <motion.div
+            className="mb-12"
+            style={{ opacity: heroOpacity }}
+          >
+            <motion.h1
+              className="text-5xl md:text-7xl font-playfair text-cream mb-6 leading-tight"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, ease: [0.23, 1, 0.31, 1], delay: 0.2 }}
+            >
+              Where tradition meets precision
+            </motion.h1>
+            <motion.p
+              className="text-lg md:text-xl text-cream/70 max-w-2xl mx-auto mb-8 leading-relaxed"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1], delay: 0.4 }}
+            >
+              Handcrafted grooming for the modern gentleman. Our master stylists blend
+              classic barbering techniques with contemporary style to deliver an
+              unparalleled experience.
+            </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-              className="mt-12 text-center"
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1], delay: 0.6 }}
             >
-              <motion.a
-                whileHover={{ scale: 1.02, y: -2 }}
-                whileTap={{ scale: 0.98 }}
+              <Link
                 href="#contact"
-                className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold rounded-full shadow-lg hover:shadow-xl transition-all"
+                className="inline-block bg-terracotta hover:bg-terracotta/90 text-cream px-8 py-3 text-sm font-medium tracking-widest uppercase transition-all duration-300 hover:translate-y-[-2px]"
               >
-                Book Any Service
-                <motion.span
-                  animate={{ x: [0, 4, 0] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                >
-                  →
-                </motion.span>
-              </motion.a>
+                Book Appointment
+              </Link>
             </motion.div>
-          </div>
-        </section>
+          </motion.div>
 
-        {/* About Section */}
-        <section id="about" className="py-20 lg:py-32 bg-cream-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+          {/* Scroll indicator */}
+          <motion.div
+            className="absolute bottom-12 left-1/2 -translate-x-1/2"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1], delay: 0.8 }}
+          >
+            <div className="flex flex-col items-center text-cream/50">
+              <span className="text-xs uppercase tracking-widest mb-3">Scroll to explore</span>
               <motion.div
-                initial={{ opacity: 0, x: -30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-                className="relative"
+                animate={{ y: [0, 8, 0] }}
+                transition={{ duration: 2, repeat: Infinity }}
               >
-                <div className="relative aspect-[4/3]">
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary-300 to-primary-500 rounded-3xl blur-2xl opacity-30" />
-                  <div className="relative bg-cream-100 rounded-3xl p-1 shadow-2xl">
-                    <div className="bg-white rounded-2xl overflow-hidden shadow-lg aspect-full">
-                      <div className="w-full h-full bg-gradient-to-br from-warm-100 to-warm-200 flex items-center justify-center">
-                        <div className="text-center p-8">
-                          <Sparkles className="w-24 h-24 text-primary-300 mx-auto mb-4 opacity-50" />
-                          <p className="text-warm-500 font-medium">Our Salon Space</p>
-                          <p className="text-warm-400 text-sm mt-1">Designed for comfort & style</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="absolute -bottom-6 -right-6 bg-white rounded-2xl p-6 shadow-xl border border-warm-100 animate-float">
-                  <div className="flex items-center gap-3">
-                    <div className="p-3 bg-warm-100 rounded-xl">
-                      <Award className="w-6 h-6 text-warm-600" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-warm-900">10+</p>
-                      <p className="text-sm text-warm-500">Years Experience</p>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.2 }}
-              >
-                <span className="inline-block px-4 py-1.5 bg-primary-100 text-primary-700 rounded-full text-sm font-medium mb-4">
-                  About Us
-                </span>
-                <h2 className="font-display text-4xl lg:text-5xl font-semibold text-warm-900 mb-6">
-                  Crafting Style
-                  <br />
-                  <span className="bg-gradient-to-r from-primary-500 to-primary-600 bg-clip-text text-transparent">
-                    Since 2014
-                  </span>
-                </h2>
-                <div className="space-y-4 text-warm-600 leading-relaxed">
-                  <p>
-                    Welcome to StyleCut Salon, where traditional barbering meets modern grooming.
-                    Founded with a passion for precision and a commitment to excellence, we've been
-                    serving the community with top-tier hair and beard services for over a decade.
-                  </p>
-                  <p>
-                    Our team of expert stylists brings 10+ years of combined experience, staying
-                    current with the latest trends while mastering timeless techniques. We believe
-                    every client deserves personalized attention and a style that reflects their
-                    unique personality.
-                  </p>
-                  <p>
-                    We use only premium, professional-grade products that are gentle on your skin
-                    and hair. Every tool is sterilized, every station sanitized — because your
-                    health and safety are our top priority.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 mt-8">
-                  {[
-                    { label: 'Happy Clients', value: '2,500+' },
-                    { label: 'Services Done', value: '15,000+' },
-                    { label: 'Expert Stylists', value: '5+' },
-                    { label: 'Years Experience', value: '10+' },
-                  ].map((stat, i) => (
-                    <motion.div
-                      key={stat.label}
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      whileInView={{ opacity: 1, scale: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.4, delay: 0.4 + i * 0.1 }}
-                      className="text-center p-4 bg-white rounded-xl border border-warm-100"
-                    >
-                      <p className="font-display text-3xl font-bold text-primary-600">{stat.value}</p>
-                      <p className="text-sm text-warm-500 mt-1">{stat.label}</p>
-                    </motion.div>
-                  ))}
-                </div>
+                <ChevronDown size={20} />
               </motion.div>
             </div>
-          </div>
-        </section>
+          </motion.div>
+        </div>
+      </section>
 
-        {/* Gallery Section */}
-        <section id="gallery" className="py-20 lg:py-32 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="text-center mb-12"
-            >
-              <span className="inline-block px-4 py-1.5 bg-primary-100 text-primary-700 rounded-full text-sm font-medium mb-4">
-                Gallery
-              </span>
-              <h2 className="font-display text-4xl lg:text-5xl font-semibold text-warm-900">
-                Our Work
-                <br />
-                <span className="bg-gradient-to-r from-primary-500 to-primary-600 bg-clip-text text-transparent">
-                  Speaks Volumes
-                </span>
-              </h2>
-            </motion.div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { title: 'Classic Cut', color: 'from-warm-200 to-warm-300' },
-                { title: 'Beard Sculpting', color: 'from-primary-200 to-primary-300' },
-                { title: 'Modern Fade', color: 'from-warm-300 to-primary-200' },
-                { title: 'Hair Styling', color: 'from-primary-300 to-warm-200' },
-                { title: 'Hair Color', color: 'from-warm-200 to-primary-200' },
-                { title: 'Kids Cut', color: 'from-primary-200 to-warm-300' },
-                { title: 'Facial Treatment', color: 'from-warm-300 to-primary-300' },
-                { title: 'Premium Shave', color: 'from-primary-300 to-warm-200' },
-              ].map((item, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: i * 0.08 }}
-                  className="group relative aspect-square overflow-hidden rounded-2xl cursor-pointer"
-                >
-                  <div className={`absolute inset-0 bg-gradient-to-br ${item.color} transition-all duration-500 group-hover:scale-110`} />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center">
-                    <h3 className="text-white font-display text-xl font-semibold opacity-0 group-hover:opacity-100 transform translate-y-4 group-hover:translate-y-0 transition-all duration-300">
-                      {item.title}
-                    </h3>
+      {/* === Features Row === */}
+      <section className="py-16 bg-parchment">
+        <div className="max-w-6xl mx-auto px-6 lg:px-8">
+          <motion.div
+            className="grid grid-cols-2 md:grid-cols-4 gap-8"
+            initial="initial"
+            whileInView="animate"
+            viewport={{ once: true, margin: '-100px' }}
+            variants={staggerContainer}
+          >
+            {features.map((feature, index) => {
+              const Icon = feature.icon
+              return (
+                <motion.div key={feature.title} className="text-center" variants={fadeInUp}>
+                  <div className="w-12 h-12 bg-terracotta/10 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Icon size={20} className="text-terracotta" />
                   </div>
-                  <div className="absolute bottom-4 left-4 right-4 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300">
-                    <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/90 backdrop-blur-sm text-warm-900 text-sm font-medium rounded-full">
-                      View Details
-                      <ChevronDown className="w-4 h-4" />
+                  <h3 className="text-sm font-medium text-warmCharcoal mb-1 uppercase tracking-widest">
+                    {feature.title}
+                  </h3>
+                  <p className="text-xs text-warmCharcoal/60 leading-relaxed">
+                    {feature.desc}
+                  </p>
+                </motion.div>
+              )
+            })}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* === Services === */}
+      <section id="services" className="py-24 bg-cream">
+        <div className="max-w-6xl mx-auto px-6 lg:px-8">
+          <motion.div
+            className="text-center mb-16"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1] }}
+          >
+            <h2 className="text-4xl md:text-5xl font-playfair text-warmCharcoal mb-4">
+              Our Services
+            </h2>
+            <p className="text-warmCharcoal/60 max-w-2xl mx-auto">
+              Each service is performed by our master stylists using premium,
+              skin-safe products. Book an appointment to experience the difference.
+            </p>
+          </motion.div>
+
+          <motion.div
+            className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+            initial="initial"
+            whileInView="animate"
+            viewport={{ once: true, margin: '-50px' }}
+            variants={staggerContainer}
+          >
+            {services.map((service, index) => {
+              const Icon = service.icon
+              return (
+                <motion.div
+                  key={service.id}
+                  className={`group relative p-6 bg-parchment/50 border border-parchment rounded-lg transition-all duration-300 ${
+                    service.popular ? 'border-terracotta/30' : ''
+                  }`}
+                  variants={fadeInUp}
+                  transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1], delay: index * 0.1 }}
+                  whileHover={{ y: -4, boxShadow: '0 20px 40px rgba(47,44,37,0.08)' }}
+                >
+                  {service.popular && (
+                    <span className="absolute -top-2 -right-2 bg-terracotta text-cream text-xs px-2 py-0.5 rounded-full">
+                      Popular
+                    </span>
+                  )}
+                  <div className="w-10 h-10 bg-terracotta/10 rounded-full flex items-center justify-center mb-4 group-hover:bg-terracotta/20 transition-colors">
+                    <Icon size={18} className="text-terracotta" />
+                  </div>
+                  <h3 className="text-lg font-medium text-warmCharcoal mb-1">{service.name}</h3>
+                  <p className="text-2xl font-playfair text-terracotta mb-2">{service.price}</p>
+                  <p className="text-sm text-warmCharcoal/60 leading-relaxed mb-2">
+                    {service.description}
+                  </p>
+                  <p className="text-xs text-warmCharcoal/50">{service.duration}</p>
+                </motion.div>
+              )
+            })}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* === Gallery === */}
+      <section id="gallery" className="py-24 bg-parchment">
+        <div className="max-w-6xl mx-auto px-6 lg:px-8">
+          <motion.div
+            className="text-center mb-16"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1] }}
+          >
+            <h2 className="text-4xl md:text-5xl font-playfair text-warmCharcoal mb-4">
+              The Space
+            </h2>
+            <p className="text-warmCharcoal/60 max-w-2xl mx-auto">
+              A sanctuary for grooming — where vintage barber chairs meet
+              contemporary design.
+            </p>
+          </motion.div>
+
+          {/* Category filters */}
+          <motion.div
+            className="flex justify-center space-x-2 mb-10 flex-wrap gap-2"
+            initial={{ opacity: 0, y: 15 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, ease: [0.23, 1, 0.31, 1] }}
+          >
+            {(['all', 'cut', 'beard', 'style', 'color', 'treatment', 'interior'] as const).map(
+              (cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`text-xs px-4 py-2 rounded-full transition-all duration-300 ${
+                    selectedCategory === cat
+                      ? 'bg-terracotta text-cream'
+                      : 'bg-parchment text-warmCharcoal/60 hover:text-warmCharcoal/80'
+                  }`}
+                >
+                  {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                </button>
+              )
+            )}
+          </motion.div>
+
+          {/* Gallery Grid */}
+          <motion.div
+            className="grid grid-cols-2 md:grid-cols-3 gap-4"
+            initial="initial"
+            whileInView="animate"
+            viewport={{ once: true, margin: '-50px' }}
+            variants={staggerContainer}
+          >
+            {filteredGallery.map((img) => (
+              <motion.div
+                key={img.id}
+                className="aspect-[4/3] bg-warmCharcoal/5 rounded-lg overflow-hidden relative group"
+                variants={fadeInUp}
+              >
+                <div className="absolute inset-0 bg-gradient-to-t from-warmCharcoal/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                <div className="absolute bottom-3 left-3 text-cream opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <span className="text-xs font-medium">{img.alt}</span>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* === Testimonials === */}
+      <section id="testimonials" className="py-24 bg-warmCharcoal">
+        <div className="max-w-4xl mx-auto px-6 lg:px-8">
+          <motion.div
+            className="text-center mb-16"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1] }}
+          >
+            <h2 className="text-4xl md:text-5xl font-playfair text-cream mb-4">
+              What Our Clients Say
+            </h2>
+          </motion.div>
+
+          <motion.div
+            className="space-y-12"
+            initial="initial"
+            whileInView="animate"
+            viewport={{ once: true }}
+            variants={staggerContainer}
+          >
+            {testimonials.map((testimonial, index) => (
+              <motion.div
+                key={testimonial.name}
+                className="bg-parchment/10 border border-parchment/10 rounded-lg p-8"
+                variants={fadeInUp}
+                transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1], delay: index * 0.15 }}
+              >
+                <div className="flex text-gold mb-4">
+                  {[...Array(testimonial.rating)].map((_, i) => (
+                    <Star key={i} size={16} fill="currentColor" />
+                  ))}
+                </div>
+                <p className="text-lg text-cream/80 leading-relaxed mb-6 italic">
+                  "{testimonial.quote}"
+                </p>
+                <div className="flex items-center">
+                  <div className="w-10 h-10 bg-terracotta/20 rounded-full flex items-center justify-center">
+                    <span className="text-terracotta text-sm font-medium">
+                      {testimonial.name.charAt(0)}
                     </span>
                   </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Contact Section */}
-        <section id="contact" className="py-20 lg:py-32 bg-cream-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid lg:grid-cols-2 gap-12 lg:gap-16">
-              <motion.div
-                initial={{ opacity: 0, x: -30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-              >
-                <span className="inline-block px-4 py-1.5 bg-primary-100 text-primary-700 rounded-full text-sm font-medium mb-4">
-                  Get In Touch
-                </span>
-                <h2 className="font-display text-4xl lg:text-5xl font-semibold text-warm-900 mb-6">
-                  Ready for Your
-                  <br />
-                  <span className="bg-gradient-to-r from-primary-500 to-primary-600 bg-clip-text text-transparent">
-                    Best Look Yet?
-                  </span>
-                </h2>
-                <p className="text-warm-600 leading-relaxed mb-8 max-w-lg">
-                  Book your appointment today and experience the StyleCut difference.
-                  Walk-ins welcome, but appointments recommended for guaranteed time slots.
-                </p>
-
-                <div className="space-y-6">
-                  {[
-                    { icon: MapPin, title: 'Visit Us', desc: '123 Main Street, Your City, State 12345' },
-                    { icon: Phone, title: 'Call Us', desc: '+91 98765 43210' },
-                    { icon: Mail, title: 'Email Us', desc: 'hello@stylecutsalons.com' },
-                    { icon: Clock, title: 'Hours', desc: 'Mon-Sat: 9AM-8PM • Sun: 10AM-6PM' },
-                  ].map((item, i) => (
-                    <motion.div
-                      key={item.title}
-                      initial={{ opacity: 0, x: -20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
-                      className="flex items-start gap-4 p-4 bg-white rounded-xl border border-warm-100 hover:border-primary-200 hover:shadow-lg transition-all"
-                    >
-                      <div className="flex-shrink-0 p-3 bg-primary-100 rounded-xl">
-                        <item.icon className="w-5 h-5 text-primary-600" aria-hidden="true" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-warm-900">{item.title}</h3>
-                        <p className="text-warm-600 text-sm mt-1">{item.desc}</p>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-
-                <div className="mt-8 flex gap-4">
-                  {[
-                    { icon: Instagram, href: '#' },
-                    { icon: Facebook, href: '#' },
-                    { icon: Twitter, href: '#' },
-                  ].map((social, i) => (
-                    <motion.a
-                      key={i}
-                      whileHover={{ scale: 1.1, y: -2 }}
-                      whileTap={{ scale: 0.95 }}
-                      href={social.href}
-                      className="p-3 bg-white border border-warm-200 rounded-xl text-warm-500 hover:border-primary-300 hover:text-primary-600 hover:shadow-lg transition-all"
-                      aria-label={social.icon.displayName || 'Social link'}
-                    >
-                      <social.icon className="w-5 h-5" />
-                    </motion.a>
-                  ))}
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-cream">{testimonial.name}</p>
+                    <p className="text-xs text-cream/50">{testimonial.role}</p>
+                  </div>
                 </div>
               </motion.div>
+            ))}
+          </motion.div>
+        </div>
+      </section>
 
-              <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.2 }}
-                className="bg-white rounded-3xl p-6 lg:p-8 shadow-xl border border-warm-100"
-              >
-                <h3 className="font-display text-2xl font-semibold text-warm-900 mb-6">Book Appointment</h3>
-                <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="name" className="block text-sm font-medium text-warm-700 mb-1.5">
-                        Full Name
-                      </label>
-                      <input
-                        type="text"
-                        id="name"
-                        required
-                        className="w-full px-4 py-3 bg-cream-50 border border-warm-200 rounded-xl text-warm-900 placeholder-warm-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
-                        placeholder="John Doe"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="phone" className="block text-sm font-medium text-warm-700 mb-1.5">
-                        Phone Number
-                      </label>
-                      <input
-                        type="tel"
-                        id="phone"
-                        required
-                        className="w-full px-4 py-3 bg-cream-50 border border-warm-200 rounded-xl text-warm-900 placeholder-warm-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
-                        placeholder="+91 98765 43210"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="service" className="block text-sm font-medium text-warm-700 mb-1.5">
-                        Service
-                      </label>
-                      <select
-                        id="service"
-                        required
-                        className="w-full px-4 py-3 bg-cream-50 border border-warm-200 rounded-xl text-warm-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all appearance-none"
-                      >
-                        <option value="">Select a service</option>
-                        {services.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} - {s.price}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="date" className="block text-sm font-medium text-warm-700 mb-1.5">
-                        Preferred Date
-                      </label>
-                      <input
-                        type="date"
-                        id="date"
-                        required
-                        className="w-full px-4 py-3 bg-cream-50 border border-warm-200 rounded-xl text-warm-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
-                      />
-                    </div>
-                  </div>
+      {/* === Contact === */}
+      <section id="contact" className="py-24 bg-cream">
+        <div className="max-w-6xl mx-auto px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-16">
+            {/* Contact Info */}
+            <motion.div
+              initial={{ opacity: 0, x: -30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1] }}
+            >
+              <h2 className="text-4xl md:text-5xl font-playfair text-warmCharcoal mb-6">
+                Get in Touch
+              </h2>
+              <p className="text-warmCharcoal/60 mb-8 leading-relaxed">
+                Visit us or book an appointment. We're located in the heart of
+                the city and open Tuesday through Sunday.
+              </p>
+
+              <div className="space-y-6">
+                <div className="flex items-start">
+                  <MapPin size={20} className="text-terracotta mr-4 mt-0.5 flex-shrink-0" />
                   <div>
-                    <label htmlFor="notes" className="block text-sm font-medium text-warm-700 mb-1.5">
-                      Notes (Optional)
+                    <h3 className="font-medium text-warmCharcoal mb-1">Location</h3>
+                    <p className="text-sm text-warmCharcoal/60 leading-relaxed">
+                      Shop No. 12, Heritage Arcade<br />
+                      MG Road, Near Central Station<br />
+                      Mumbai 400001, Maharashtra
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start">
+                  <Phone size={20} className="text-terracotta mr-4 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <h3 className="font-medium text-warmCharcoal mb-1">Phone</h3>
+                    <p className="text-sm text-warmCharcoal/60">+91 98765 43210</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start">
+                  <Mail size={20} className="text-terracotta mr-4 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <h3 className="font-medium text-warmCharcoal mb-1">Email</h3>
+                    <p className="text-sm text-warmCharcoal/60">hello@thegentlemensco.com</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start">
+                  <Clock size={20} className="text-terracotta mr-4 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <h3 className="font-medium text-warmCharcoal mb-1">Hours</h3>
+                    <p className="text-sm text-warmCharcoal/60 leading-relaxed">
+                      Tue–Sat: 9:00 AM – 9:00 PM<br />
+                      Sunday: 10:00 AM – 7:00 PM<br />
+                      Monday: Closed
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-10 flex space-x-4">
+                <a
+                  href="https://instagram.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-10 h-10 bg-parchment border border-parchment rounded-full flex items-center justify-center text-warmCharcoal hover:bg-terracotta hover:text-cream transition-all duration-300"
+                >
+                  <Instagram size={18} />
+                </a>
+                <a
+                  href="https://facebook.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-10 h-10 bg-parchment border border-parchment rounded-full flex items-center justify-center text-warmCharcoal hover:bg-terracotta hover:text-cream transition-all duration-300"
+                >
+                  <Facebook size={18} />
+                </a>
+              </div>
+            </motion.div>
+
+            {/* Booking Form */}
+            <motion.div
+              initial={{ opacity: 0, x: 30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, ease: [0.23, 1, 0.31, 1] }}
+            >
+              <div className="bg-parchment p-8 rounded-lg border border-parchment/50">
+                <h3 className="text-xl font-playfair text-warmCharcoal mb-6">
+                  Book an Appointment
+                </h3>
+
+                <form onSubmit={handleBookingSubmit} className="space-y-5">
+                  <div>
+                    <label className="block text-xs font-medium text-warmCharcoal/70 uppercase tracking-wider mb-2">
+                      Service
                     </label>
-                    <textarea
-                      id="notes"
-                      rows={3}
-                      className="w-full px-4 py-3 bg-cream-50 border border-warm-200 rounded-xl text-warm-900 placeholder-warm-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all resize-none"
-                      placeholder="Any specific requests or preferences..."
+                    <select
+                      value={bookingService}
+                      onChange={(e) => setBookingService(e.target.value)}
+                      className="w-full px-3 py-2 bg-cream border border-parchment rounded text-sm text-warmCharcoal focus:outline-none focus:border-terracotta transition-colors"
+                    >
+                      {services.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} — {s.price}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-warmCharcoal/70 uppercase tracking-wider mb-2">
+                      Name
+                    </label>
+                    <input
+                      type="text"
+                      value={bookingName}
+                      onChange={(e) => setBookingName(e.target.value)}
+                      placeholder="Your name"
+                      required
+                      className="w-full px-3 py-2 bg-cream border border-parchment rounded text-sm text-warmCharcoal focus:outline-none focus:border-terracotta transition-colors placeholder-warmCharcoal/40"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-warmCharcoal/70 uppercase tracking-wider mb-2">
+                      Phone
+                    </label>
+                    <input
+                      type="tel"
+                      value={bookingPhone}
+                      onChange={(e) => setBookingPhone(e.target.value)}
+                      placeholder="+91 XXXXX XXXXX"
+                      required
+                      className="w-full px-3 py-2 bg-cream border border-parchment rounded text-sm text-warmCharcoal focus:outline-none focus:border-terracotta transition-colors placeholder-warmCharcoal/40"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-warmCharcoal/70 uppercase tracking-wider mb-2">
+                      Preferred Date
+                    </label>
+                    <input
+                      type="date"
+                      value={bookingDate}
+                      onChange={(e) => setBookingDate(e.target.value)}
+                      required
+                      className="w-full px-3 py-2 bg-cream border border-parchment rounded text-sm text-warmCharcoal focus:outline-none focus:border-terracotta transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-warmCharcoal/70 uppercase tracking-wider mb-2">
+                      Preferred Time
+                    </label>
+                    <input
+                      type="time"
+                      value={bookingTime}
+                      onChange={(e) => setBookingTime(e.target.value)}
+                      required
+                      className="w-full px-3 py-2 bg-cream border border-parchment rounded text-sm text-warmCharcoal focus:outline-none focus:border-terracotta transition-colors"
+                    />
+                  </div>
+
                   <motion.button
-                    whileHover={{ scale: 1.02, y: -2 }}
-                    whileTap={{ scale: 0.98 }}
                     type="submit"
-                    className="w-full px-6 py-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl hover:from-primary-600 hover:to-primary-700 transition-all"
+                    disabled={isSubmitting}
+                    className="w-full bg-terracotta hover:bg-terracotta/90 text-cream py-3 text-sm font-medium tracking-widest uppercase transition-all duration-300 disabled:opacity-70"
+                    whileTap={{ scale: 0.98 }}
                   >
-                    Confirm Booking
+                    {isSubmitting ? 'Sending...' : 'Request Booking'}
                   </motion.button>
                 </form>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="bg-warm-900 text-warm-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-            <div className="lg:col-span-1">
-              <Link href="#home" className="flex items-center gap-2 mb-4" aria-label="StyleCut Salon Home">
-                <div className="p-2 bg-primary-500 rounded-lg">
-                  <Scissors className="w-6 h-6 text-white" aria-hidden="true" />
-                </div>
-                <span className="font-display text-xl font-semibold text-white">StyleCut</span>
-              </Link>
-              <p className="text-warm-400 text-sm leading-relaxed mb-6">
-                Premium grooming services for the modern gentleman. Where craftsmanship meets style.
-              </p>
-              <div className="flex gap-4">
-                {[
-                  { icon: Instagram, href: '#' },
-                  { icon: Facebook, href: '#' },
-                  { icon: Twitter, href: '#' },
-                ].map((social, i) => (
-                  <motion.a
-                    key={i}
-                    whileHover={{ scale: 1.1, y: -2 }}
-                    whileTap={{ scale: 0.95 }}
-                    href={social.href}
-                    className="p-2 bg-warm-800 rounded-lg text-warm-400 hover:bg-primary-500 hover:text-white transition-all"
-                    aria-label={social.icon.displayName || 'Social link'}
-                  >
-                    <social.icon className="w-5 h-5" />
-                  </motion.a>
-                ))}
               </div>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-white mb-4">Quick Links</h4>
-              <nav className="space-y-3">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link}
-                    href={`#${link.toLowerCase()}`}
-                    className="block text-warm-400 hover:text-primary-400 transition-colors text-sm"
-                  >
-                    {link}
-                  </Link>
-                ))}
-              </nav>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-white mb-4">Services</h4>
-              <nav className="space-y-3">
-                {services.slice(0, 6).map((service) => (
-                  <Link
-                    key={service.id}
-                    href="#services"
-                    className="block text-warm-400 hover:text-primary-400 transition-colors text-sm"
-                  >
-                    {service.name} - {service.price}
-                  </Link>
-                ))}
-              </nav>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-white mb-4">Contact</h4>
-              <address className="not-italic space-y-3 text-warm-400 text-sm">
-                <p>123 Main Street, Your City</p>
-                <p>State 12345, India</p>
-                <p><a href="tel:+919876543210" className="hover:text-primary-400 transition-colors">+91 98765 43210</a></p>
-                <p><a href="mailto:hello@stylecutsalons.com" className="hover:text-primary-400 transition-colors">hello@stylecutsalons.com</a></p>
-              </address>
-            </div>
+            </motion.div>
           </div>
+        </div>
+      </section>
 
-          <div className="pt-8 border-t border-warm-800 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-warm-500 text-sm">
-              © 2024 StyleCut Salon. All rights reserved.
-            </p>
-            <div className="flex items-center gap-6 text-xs text-warm-500">
-              <a href="#" className="hover:text-primary-400 transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-primary-400 transition-colors">Terms of Service</a>
+      {/* === Footer === */}
+      <footer className="bg-warmCharcoal text-cream py-8">
+        <div className="max-w-6xl mx-auto px-6 lg:px-8">
+          <div className="flex flex-col md:flex justify-between items-center">
+            <div>
+              <Link href="/" className="text-xl font-playfair text-cream">
+                The Gentlemen's Co.
+              </Link>
+              <p className="text-xs text-cream/40 mt-0.5">
+                Barbershop & Grooming Studio
+              </p>
             </div>
+            <p className="text-xs text-cream/30 mt-4 md:mt-0">
+              &copy; 2026 The Gentlemen's Co. All rights reserved.
+            </p>
           </div>
         </div>
       </footer>
-    </>
+    </div>
   )
 }

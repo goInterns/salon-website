@@ -15,8 +15,8 @@ html {
 }
 
 body {
-  color: #1a1a1a;
-  background: #fefdfb;
+  color: #2F2C25;
+  background: #F8F4EE;
   font-family: 'Inter', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -30,22 +30,6 @@ h1, h2, h3, h4, h5, h6 {
 @layer utilities {
   .text-balance {
     text-wrap: balance;
-  }
-  
-  .animate-delay-100 {
-    animation-delay: 100ms;
-  }
-  .animate-delay-200 {
-    animation-delay: 200ms;
-  }
-  .animate-delay-300 {
-    animation-delay: 300ms;
-  }
-  .animate-delay-400 {
-    animation-delay: 400ms;
-  }
-  .animate-delay-500 {
-    animation-delay: 500ms;
   }
 }
 
@@ -61,12 +45,12 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 ::selection {
-  background-color: #f59e0b;
-  color: #1a1a1a;
+  background-color: #CC7357;
+  color: #F8F4EE;
 }
 
 :focus-visible {
-  outline: 2px solid #f59e0b;
+  outline: 2px solid #CC7357;
   outline-offset: 2px;
 }
 
